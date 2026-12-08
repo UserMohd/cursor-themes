@@ -1,18 +1,3 @@
-/*
- * Minimal parser for Windows animated cursors (.ani).
- *
- * An .ani file is a RIFF container:
- *   RIFF "ACON"
- *     anih  : header (frame count, step count, default rate, flags)
- *     rate  : per-step delay, in jiffies (1 jiffy = 1/60 s)   [optional]
- *     seq   : order the frames are played in                   [optional]
- *     LIST "fram"
- *       icon : a complete .cur file per frame
- *
- * Each frame is turned into a blob URL that an <img> can display, and the
- * hotspot is read from the .cur header of that frame.
- */
-
 export interface AniStep {
     url: string;
     ms: number;
@@ -93,7 +78,7 @@ export async function loadAni(src: string): Promise<ParsedAni> {
                 icons.push(bytes.subarray(data, dataEnd));
             }
 
-            o = data + size + (size & 1); // chunks are padded to an even size
+            o = data + size + (size & 1);
         }
     };
 
@@ -107,7 +92,7 @@ export async function loadAni(src: string): Promise<ParsedAni> {
 
     for (const icon of icons) {
         const dv = new DataView(icon.buffer, icon.byteOffset, icon.byteLength);
-        // CUR header: reserved(2) type(2) count(2) then entry: w h colors res xHot(2) yHot(2) size(4) offset(4)
+
         const hs: [number, number] = icon.length >= 16 && dv.getUint16(2, true) === 2
             ? [dv.getUint16(10, true), dv.getUint16(12, true)]
             : [0, 0];

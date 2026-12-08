@@ -1,13 +1,3 @@
-/*
- * Runs in Discord's main (Node) process, which is not limited by the page's
- * Content-Security-Policy. It is the only part of the plugin that touches the
- * network, so it is deliberately strict:
- *   - HTTPS only
- *   - only GitHub raw hosts / jsDelivr (also checked again after redirects)
- *   - size limit and timeout
- *   - only image / cursor file types are returned
- */
-
 import { IpcMainInvokeEvent } from "electron";
 
 const ALLOWED_HOSTS = new Set([
@@ -43,7 +33,7 @@ async function get(raw: string, headers: Record<string, string>) {
         redirect: "follow",
         signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (res.url) assertAllowed(res.url); // a redirect must not leave the allowlist
+    if (res.url) assertAllowed(res.url);
     return res;
 }
 

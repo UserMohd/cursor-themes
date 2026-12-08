@@ -1,9 +1,3 @@
-/*
- * Online themes: reads themes.json from a GitHub repo, downloads the cursor
- * files it lists, and caches everything locally so the plugin also works
- * offline and only re-downloads files that changed (ETag).
- */
-
 import * as DataStore from "@api/DataStore";
 import type { PluginNative } from "@utils/types";
 
@@ -109,7 +103,7 @@ export async function syncRemoteThemes(manifestUrl: string): Promise<SyncResult>
             return theme;
         } catch (e) {
             problems.push(`${id || "?"}: ${e instanceof Error ? e.message : e}`);
-            // keep the last good copy of this theme instead of losing it
+
             return previous.find(t => t.id === id) ?? null;
         }
     };

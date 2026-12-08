@@ -5,11 +5,6 @@ import { AniStep, isAni, loadAni } from "./ani";
 import { loadCachedThemes, syncRemoteThemes } from "./remote";
 import { CursorTheme, themes as localThemes } from "./themes";
 
-/**
- * Where online themes are read from. Put YOUR repo's raw themes.json link here once,
- * and everybody who installs the plugin gets your themes automatically.
- * Format: https://raw.githubusercontent.com/<user>/<repo>/<branch>/themes.json
- */
 const DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/UserMohd/cursor-themes/main/themes.json";
 const SYNC_INTERVAL_MS = 30 * 60 * 1000;
 
@@ -28,20 +23,15 @@ const TEXT_SELECTOR = [
     '[contenteditable="true"]', '[role="textbox"]', '[role="textbox"] *',
 ].join(", ");
 
-/* ------------------------------------------------------------------ */
-/* Theme list = built-in themes + online themes                        */
-/* ------------------------------------------------------------------ */
-
 let remoteThemes: CursorTheme[] = [];
 
 function allThemes(): CursorTheme[] {
     const byId = new Map<string, CursorTheme>();
     for (const t of localThemes) byId.set(t.id, t);
-    for (const t of remoteThemes) byId.set(t.id, t); // an online theme replaces a built-in one with the same id
+    for (const t of remoteThemes) byId.set(t.id, t);
     return [...byId.values()];
 }
 
-// The settings dropdown reads this exact array, so it is updated in place when online themes arrive.
 const themeOptions: { label: string; value: string; default?: boolean }[] = [];
 
 function rebuildOptions() {
@@ -116,10 +106,6 @@ const settings = definePluginSettings({
     },
 });
 
-/* ------------------------------------------------------------------ */
-/* Theme resolution                                                    */
-/* ------------------------------------------------------------------ */
-
 function resolveTheme(): CursorTheme | null {
     const { enabled, theme } = settings.store;
     if (!enabled || theme === "off") return null;
@@ -150,10 +136,6 @@ function resolveTheme(): CursorTheme | null {
 const needsOverlay = (t: CursorTheme) =>
     !!t.animated || isAni(t.normal) || (!!t.pointer && isAni(t.pointer));
 
-/* ------------------------------------------------------------------ */
-/* Static mode: plain CSS cursor (fast, native)                        */
-/* ------------------------------------------------------------------ */
-
 const cursorValue = (url: string, hotspot: [number, number] | undefined, fallback: string) =>
     `url("${url}") ${hotspot?.[0] ?? 0} ${hotspot?.[1] ?? 0}, ${fallback}`;
 
@@ -168,19 +150,11 @@ ${POINTER_SELECTOR} {
     cursor: ${pointer} !important;
 }
 
-/* Keep the native text cursor inside text fields */
 ${TEXT_SELECTOR} {
     cursor: text !important;
 }
 `;
 }
-
-/* ------------------------------------------------------------------ */
-/* Animated mode: an <img> that follows the mouse                      */
-/*                                                                     */
-/* Browsers (and therefore Discord) cannot animate a CSS cursor, so    */
-/* the real cursor is hidden and a small image is drawn in its place.  */
-/* ------------------------------------------------------------------ */
 
 type CursorState = "normal" | "pointer" | "text";
 
@@ -200,7 +174,7 @@ async function loadSprite(src: string, hotspot: [number, number] | undefined, re
         revokers.push(ani.revoke);
         return { steps: ani.steps };
     }
-    // A single image. If it is a GIF/APNG/WebP the browser animates it by itself.
+
     return { steps: [{ url: src, ms: 0, hotspot: hotspot ?? [0, 0] }] };
 }
 
@@ -296,7 +270,7 @@ function onMouseMove(e: MouseEvent) {
 }
 
 function onMouseOut(e: MouseEvent) {
-    // relatedTarget is null when the mouse leaves the window
+
     if (!e.relatedTarget) setVisible(false);
 }
 
@@ -344,10 +318,6 @@ function stopOverlay() {
     loaded = null;
 }
 
-/* ------------------------------------------------------------------ */
-/* Apply / remove                                                      */
-/* ------------------------------------------------------------------ */
-
 let applyToken = 0;
 
 function removeAll() {
@@ -372,7 +342,7 @@ async function applyStyle() {
 
     try {
         const l = await loadTheme(theme);
-        // The user changed the settings again while we were loading
+
         if (token !== applyToken) {
             l.revoke();
             return;
@@ -382,10 +352,6 @@ async function applyStyle() {
         console.error("[CursorThemes] could not load the animated cursor:", e);
     }
 }
-
-/* ------------------------------------------------------------------ */
-/* Online themes                                                       */
-/* ------------------------------------------------------------------ */
 
 let syncTimer: number | undefined;
 
@@ -399,7 +365,7 @@ async function syncOnline() {
     const result = await syncRemoteThemes(url);
     if (result.error) console.warn("[CursorThemes]", result.error);
 
-    if (url !== manifestUrl()) return; // the link was changed while we were downloading
+    if (url !== manifestUrl()) return;
     if (result.changed) {
         remoteThemes = result.themes;
         rebuildOptions();
@@ -426,8 +392,8 @@ export default definePlugin({
     settings,
 
     start() {
-        applyStyle(); // built-in themes show up immediately
-        void reloadRemote(); // then cached / online themes
+        applyStyle();
+        void reloadRemote();
     },
 
     stop() {
